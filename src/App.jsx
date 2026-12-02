@@ -21,9 +21,7 @@ function App() {
     if (mode === "increment") {
       const newScore = score + 1;
       setScore(newScore);
-      if (newScore >= highScore) {
-        setHighScore(newScore);
-      }
+      setHighScore(Math.max(highScore, newScore));
     }
 
     if (mode === "reset") {
@@ -42,7 +40,7 @@ function App() {
         const data = await response.json();
 
         // taking only the img, name and url from the response
-        const formatedWeapons = data
+        const formattedWeapons = data
           .filter((weapon) => weapon.name && weapon.image)
           .map((weapon) => ({
             name: weapon.name,
@@ -51,8 +49,8 @@ function App() {
           }));
 
         // saving the formated array on the initial array
-        setBaseWeapons(formatedWeapons);
-        setRandomCards(getRandomWeapons(formatedWeapons, 8));
+        setBaseWeapons(formattedWeapons);
+        setRandomCards(getRandomWeapons(formattedWeapons, 8));
       } catch (error) {
         console.log(error);
       }
@@ -62,6 +60,7 @@ function App() {
 
   const handleRangeChange = (e) => {
     let number = Number(e.target.value);
+    setScore(0);
 
     // seting the new random array using the algorithm and user input
     setRandomCards(getRandomWeapons(baseWeapons, number));
@@ -111,14 +110,14 @@ function App() {
         </div>
 
         <div className="card">
-          {randomCards.map((weapons) => (
-            <div className="weapon-card" key={weapons.id}>
+          {randomCards.map((weapon) => (
+            <div className="weapon-card" key={weapon.id}>
               <img
-                onClick={() => handleCardClick(weapons.id)}
-                src={weapons.url_img}
-                alt={weapons.name}
+                onClick={() => handleCardClick(weapon.id)}
+                src={weapon.url_img}
+                alt={weapon.name}
               />
-              <p>{weapons.name}</p>
+              <p>{weapon.name}</p>
             </div>
           ))}
         </div>
