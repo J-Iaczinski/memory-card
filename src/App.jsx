@@ -1,122 +1,130 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useEffect, useState } from "react";
+import {
+  initialBaseWeapons,
+  randomCardsArray,
+} from "./data/initialBaseWeapons";
+
+import "./styles/App.css";
+import { shuffleArray } from "./utils/shuflecard";
+import { getRandomWeapons } from "./utils/getRandomWeapons";
+
+const WEAPONS_API_URL =
+  "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/api/en/base_weapons.json";
 
 function App() {
-  const [count, setCount] = useState(0)
+  const [baseWeapons, setBaseWeapons] = useState(initialBaseWeapons);
+  const [randomCards, setRandomCards] = useState(randomCardsArray);
+  const [score, setScore] = useState(0);
+  const [highScore, setHighScore] = useState(0);
+
+  const updateScore = (mode) => {
+    if (mode === "increment") {
+      const newScore = score + 1;
+      setScore(newScore);
+      if (newScore >= highScore) {
+        setHighScore(newScore);
+      }
+    }
+
+    if (mode === "reset") {
+      setScore(0);
+    }
+  };
+
+  // fetching the weapons on the baseWeapons array
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const response = await fetch(WEAPONS_API_URL);
+        if (!response.ok) {
+          throw new Error(response.status);
+        }
+        const data = await response.json();
+
+        // taking only the img, name and url from the response
+        const formatedWeapons = data
+          .filter((weapon) => weapon.name && weapon.image)
+          .map((weapon) => ({
+            name: weapon.name,
+            id: crypto.randomUUID(),
+            url_img: weapon.image,
+          }));
+
+        // saving the formated array on the initial array
+        setBaseWeapons(formatedWeapons);
+        setRandomCards(getRandomWeapons(formatedWeapons, 8));
+      } catch (error) {
+        console.log(error);
+      }
+    };
+    fetchData();
+  }, []);
+
+  const handleRangeChange = (e) => {
+    let number = Number(e.target.value);
+
+    // seting the new random array using the algorithm and user input
+    setRandomCards(getRandomWeapons(baseWeapons, number));
+  };
+
+  // handle the game
+  const handleCardClick = (id) => {
+    const clickedCard = randomCards.find((card) => card.id === id);
+    if (!clickedCard) return;
+
+    if (clickedCard.isClicked) {
+      console.log("Game Over");
+      updateScore("reset");
+      const newGame = randomCards.map((card) => ({
+        ...card,
+        isClicked: false,
+      }));
+
+      return setRandomCards(shuffleArray(newGame));
+    }
+
+    const updateCards = randomCards.map((card) =>
+      card.id === id ? { ...card, isClicked: true } : card,
+    );
+
+    setRandomCards(shuffleArray(updateCards));
+    updateScore("increment");
+  };
 
   return (
     <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
+      <header>
+        <div>
+          <p>Select the number of cards</p>
+          <input
+            type="range"
+            min={4}
+            max={12}
+            id="totalCards"
+            name="numberCards"
+            onChange={handleRangeChange}
+          />
         </div>
         <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
+          <p>User Score: {score}</p>
+          <p>High Score: {highScore}</p>
         </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
 
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
+        <div className="card">
+          {randomCards.map((weapons) => (
+            <div className="weapon-card" key={weapons.id}>
+              <img
+                onClick={() => handleCardClick(weapons.id)}
+                src={weapons.url_img}
+                alt={weapons.name}
+              />
+              <p>{weapons.name}</p>
+            </div>
+          ))}
         </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
+      </header>
     </>
-  )
+  );
 }
 
-export default App
+export default App;

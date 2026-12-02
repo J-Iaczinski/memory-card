@@ -1,0 +1,22 @@
+.card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 10px;
+
+  border: 2px solid black;
+}
+
+.card img {
+  height: 90px;
+}
+
+.weapon-card {
+  padding: 5px;
+  background-color: beige;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
